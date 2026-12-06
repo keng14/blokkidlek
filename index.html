@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>บล็อกคิดไว</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap">
+<style>
+/* VOICE: friendly study buddy. IDEA: a ruled notebook page with clay toy blocks.
+   PICTURE: the 3D board, lit from top-left, casting shadows on paper.
+   COLOUR/TYPE: paper cream, ink navy, pink + gold clay; Mali (Thai+Latin).
+   LAYOUT: one centred column, stacks for phones. */
+:root{--paper:#fffaf0;--line:#cfe0f3;--margin:#f3a3b5;--ink:#1e2a44;--muted:#56607a;--pink:#ec4899;--gold:#f59e0b;--teal:#2a9d8f;--clay:0 6px 0 #0002,inset 0 -4px 0 #0002,inset 0 3px 0 #fff6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;font:16px/1.55 Mali,system-ui,sans-serif;color:var(--ink);overflow-x:clip;
+  background:var(--paper) repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);touch-action:manipulation}
+body::before{content:"";position:fixed;inset:0 auto 0 max(14px,4vw);width:2px;background:var(--margin);pointer-events:none}
+.screen{display:none;min-height:100dvh;flex-direction:column;align-items:center;padding:16px 16px 20px max(28px,6vw)}
+.screen.on{display:flex}
+h1{font-size:clamp(28px,7vw,40px);line-height:1.1;margin:.4em 0 .2em;text-align:center}
+h2{font-size:22px;margin:.6em 0 .3em}
+p{margin:.3em 0}
+.card{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:16px 18px;width:min(100%,440px);box-shadow:6px 6px 0 #1e2a4422;margin:8px 0}
+button{font:inherit;font-weight:700;font-size:18px;min-height:48px;padding:8px 18px;border:3px solid var(--ink);border-radius:16px;background:var(--gold);color:var(--ink);cursor:pointer;box-shadow:var(--clay);transition:transform .15s ease-out,box-shadow .15s}
+button:active{transform:translateY(4px);box-shadow:0 2px 0 #0002}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+button:disabled{opacity:.35;cursor:default}
+button.pink{background:var(--pink);color:#fff}
+button.ghost{background:#fff;box-shadow:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.big{font-size:22px;min-width:150px;min-height:60px}
+.muted{color:var(--muted);font-size:15px}
+/* tutorial */
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{display:flex;gap:12px;align-items:center}
+.steps b{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--teal);color:#fff;border:3px solid var(--ink)}
+/* setup */
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{font-size:16px;min-height:44px;padding:6px 14px;background:#fff;box-shadow:none}
+.opts button[aria-pressed=true]{background:var(--teal);color:#fff;box-shadow:var(--clay)}
+.tip{background:#fff3c4}
+.tip ul{margin:.2em 0;padding-left:1.2em}
+.tip li{margin:.3em 0}
+/* city backdrop, only while playing */
+#city{position:fixed;inset:0;z-index:-1;display:none}
+#city svg{position:absolute;bottom:0;left:0;width:100%;height:max(55vh,50vw);display:block}
+body.playing #city{display:block}
+.drift{animation:drift 60s linear infinite alternate}
+@keyframes drift{to{transform:translateX(-60px)}}
+body.playing::before{display:none}
+/* game */
+#hud{background:#fffe;border:3px solid var(--ink);border-radius:14px;padding:2px 12px;display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center;font-size:15px}
+#wrap{position:relative;margin:6px 0}
+#c{display:block;width:min(64vw,260px,calc((100dvh - 300px)/2));aspect-ratio:1/2;height:auto;border:3px solid var(--ink);border-radius:14px;background:#fff8e766;box-shadow:6px 6px 0 #1e2a4422}
+#quiz{background:#fffe;border:3px solid var(--ink);border-radius:16px;padding:6px 8px;margin-bottom:8px;text-align:center;min-height:104px;width:min(100%,380px)}
+#q{font-size:28px;font-weight:700;margin-bottom:4px}
+#q.ok{color:var(--teal)}
+#choices,#pad{display:grid;gap:8px;width:100%}
+#choices{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pad{grid-template-columns:repeat(5,minmax(0,1fr));width:min(100%,380px)}
+#pad button{background:#8fd3e0;padding:8px 0}
+#pad button:disabled{opacity:1;background:#d5dde0;color:#8a95a3;box-shadow:none} /* solid so the city doesn't show through */
+#over{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#fffaf0ee;border-radius:14px;text-align:center;padding:12px}
+#over.show{display:flex}
+.bad{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<!-- 1. language -->
+<section id="s-lang" class="screen on" style="justify-content:center">
+  <h1>บล็อกคิดไว<br><span style="font-size:.6em">Math Blocks</span></h1>
+  <p class="muted">เลือกภาษา · Choose language</p>
+  <div class="row"><button class="big" data-lang="th">ไทย</button><button class="big pink" data-lang="en">English</button></div>
+</section>
+
+<!-- 2. how to play -->
+<section id="s-help" class="screen" style="justify-content:center">
+  <h1 data-i="howTitle"></h1>
+  <div class="card"><ol class="steps">
+    <li><b>1</b><span data-i="h1"></span></li>
+    <li><b>2</b><span data-i="h2"></span></li>
+    <li><b>3</b><span data-i="h3"></span></li>
+    <li><b>4</b><span data-i="h4"></span></li>
+  </ol></div>
+  <div class="row"><button class="ghost" data-go="setup" data-i="skip"></button><button class="pink" data-go="setup" data-i="got"></button></div>
+</section>
+
+
+<!-- 3. setup -->
+<section id="s-setup" class="screen">
+  <h1 data-i="setT"></h1>
+  <div class="card">
+    <h2 data-i="cityT"></h2><div class="opts" id="o-city"></div>
+    <h2 data-i="diffT"></h2><div class="opts" id="o-diff"></div>
+    <h2 data-i="speedT"></h2><div class="opts" id="o-speed"></div>
+  </div>
+  <div class="row"><button class="big pink start" data-i="play"></button></div>
+  <div class="card tip">
+    <h2 data-i="benT"></h2>
+    <ul><li data-i="b1"></li><li data-i="b2"></li><li data-i="b3"></li><li data-i="b4"></li></ul>
+  </div>
+</section>
+
+<div id="city" aria-hidden="true"></div>
+<!-- 4. game -->
+<section id="s-game" class="screen">
+  <div id="hud"><b id="cityName"></b><span><span data-i="score"></span> <b id="score">0</b></span><span><span data-i="lines"></span> <b id="lines">0</b></span><span><span data-i="level"></span> <b id="level">1</b></span><span><span data-i="right"></span> <b id="right">0</b>/<b id="asked">0</b></span></div>
+  <div id="wrap">
+    <canvas id="c" width="200" height="400"></canvas>
+    <div id="over"><div id="msg" style="font-size:20px"></div><button class="pink" id="again" data-i="again"></button><button class="ghost" data-go="setup" data-i="setT"></button><button class="ghost" data-go="lang">ไทย / EN</button></div>
+  </div>
+  <div id="quiz"><div id="q" aria-live="polite">&nbsp;</div><div id="choices"></div></div>
+  <div id="pad">
+    <button data-k="left" aria-label="left">◀</button>
+    <button data-k="rot" aria-label="rotate">⟳</button>
+    <button data-k="right" aria-label="right">▶</button>
+    <button data-k="down" aria-label="down">▼</button>
+    <button data-k="drop" aria-label="drop">⤓</button>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const T={
+th:{howTitle:'วิธีเล่น',h1:'บล็อกจะค่อยๆ ตกลงมา แต่ยังขยับไม่ได้',h2:'ตอบโจทย์ + − × ÷ ให้ถูกก่อน ปุ่มขยับจึงจะใช้ได้',h3:'ตอบผิด บล็อกจะตกลงทันที 2 แถว',h4:'วางให้เต็มแถวเพื่อเก็บคะแนน ทุก 5 แถวขึ้นระดับ',skip:'ข้าม',got:'เข้าใจแล้ว',
+ setT:'ตั้งค่าเกม',cityT:'ฉากหลังเมือง',diffT:'ความยากของโจทย์',speedT:'ความเร็วบล็อก',play:'เริ่มเล่น',
+ city:['กรุงเทพฯ','โตเกียว','ปารีส','นิวยอร์ก','ลอนดอน'],diff:['ง่าย','ปานกลาง','ยาก','ท้าทาย'],speed:['ช้ามาก','ช้า','ปกติ','เร็ว','เร็วมาก'],
+ benT:'เล่นแล้วได้อะไร?',b1:'คิดเลขเร็ว: ฝึกความจำใช้งาน (working memory) ของสมองส่วนหน้า ที่ต้องจำตัวเลขไว้ระหว่างคิด',b2:'วางแผนล่วงหน้า: สมองส่วนหน้าช่วยคิดว่าจะวางบล็อกตรงไหนให้เต็มแถว',b3:'หมุนรูปทรงในใจ: ฝึกมิติสัมพันธ์ ซึ่งใช้สมองกลีบข้าง (parietal) ส่วนเดียวกับที่ใช้คิดเรื่องตัวเลข',b4:'สมาธิและการตัดสินใจภายใต้เวลา: ฝึกจดจ่อ และประสานตากับมือ',
+ score:'คะแนน',lines:'แถว',level:'ระดับ',right:'ตอบถูก',ok:'ถูกต้อง! วางบล็อกได้เลย',again:'เล่นอีกครั้ง',
+ over:(s,r,a)=>`จบเกม!<br>คะแนน ${s} · ตอบถูก ${r}/${a}`},
+en:{howTitle:'How to play',h1:'Blocks fall slowly, but you cannot move them yet',h2:'Solve the + − × ÷ question first to unlock the controls',h3:'Wrong answer: the block drops 2 rows at once',h4:'Fill rows to score. Every 5 rows you level up',skip:'Skip',got:'Got it',
+ setT:'Game settings',cityT:'City backdrop',diffT:'Question difficulty',speedT:'Block speed',play:'Play',
+ city:['Bangkok','Tokyo','Paris','New York','London'],diff:['Easy','Medium','Hard','Expert'],speed:['Very slow','Slow','Normal','Fast','Very fast'],
+ benT:'What does playing train?',b1:'Mental math: trains working memory in the frontal lobe, holding numbers while you calculate',b2:'Planning ahead: the frontal lobe works out where each block should go to fill rows',b3:'Rotating shapes in your head: spatial skills in the parietal lobe, the same area used for number sense',b4:'Focus and quick decisions: concentration under time pressure and eye-hand coordination',
+ score:'Score',lines:'Lines',level:'Level',right:'Correct',ok:'Correct! Place the block',again:'Play again',
+ over:(s,r,a)=>`Game over!<br>Score ${s} · Correct ${r}/${a}`}};
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let lang='th';const t=k=>T[lang][k];
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));document.body.classList.toggle('playing',id==='game');if(id!=='game')stop();scrollTo(0,0)}
+function setLang(l){lang=l;document.documentElement.lang=l;document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));opts();document.title=l==='th'?'บล็อกคิดไว':'Math Blocks'}
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{setLang(b.dataset.lang);store.set('lang',lang);show('help')});
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+// settings: city backdrop, difficulty (starting math level), speed (fall interval)
+const cfg=Object.assign({city:0,diff:0,speed:1},store.get('cfg',{}));
+function opts(){for(const k of['city','diff','speed']){const box=$('o-'+k);box.innerHTML='';
+  t(k).forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',cfg[k]===i);
+    b.onclick=()=>{cfg[k]=i;store.set('cfg',cfg);opts()};box.append(b)})}}
+// ---- city backdrops: drawn in SVG; a photo at bg/<id>.jpg replaces the drawing when present ----
+const bl=(x,w,h,c,y=200-h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+// a seeded skyline row, so each city always looks the same
+const row=(fill,seed,min,max,ground=200)=>{let o='',x=-4,r=seed;while(x<404){r=(r*9301+49297)%233280;const w=10+r%20,h=min+r%max;
+  o+=`<rect x="${x}" y="${ground-h}" width="${w}" height="${h}" fill="${fill}"/>`;if(r%4===0)o+=`<rect x="${x+w/2-1}" y="${ground-h-6}" width="2" height="6" fill="${fill}"/>`;x+=w+1+r%3}return o};
+const LM={ // landmarks, drawn around x≈200 so they show through the board on phones
+ bkk:c=>[[200,30,26],[150,95,14],[250,95,14],[118,130,9],[282,130,9]].map(([x,y,w])=>
+   `<path d="M${x},${y} L${x+w*.25},${y+(185-y)*.3} L${x+w*.45},${y+(185-y)*.65} L${x+w},185 L${x-w},185 L${x-w*.45},${y+(185-y)*.65} L${x-w*.25},${y+(185-y)*.3}Z" fill="${c}"/>`+
+   `<path d="M${x},${y} L${x+w*.25},${y+(185-y)*.3} L${x+w*.45},${y+(185-y)*.65} L${x+w},185 L${x+w*.3},185Z" fill="#ffd27a" opacity=".35"/>`+
+   [.3,.5,.65,.8].map(f=>`<rect x="${x-w*f*1.1}" y="${y+(185-y)*f}" width="${w*f*2.2}" height="1.5" fill="#ffe2a0" opacity=".6"/>`).join('')).join(''),
+ tyo:c=>`<path d="M230,22 L233,60 L247,185 L239,185 L230,120 L221,185 L213,185 L227,60Z" fill="#e8553a"/><path d="M230,22 L233,60 L247,185 L241,185Z" fill="#fff" opacity=".18"/>`+
+   bl(222,16,5,'#f4f4f4',95)+bl(225,10,4,'#f4f4f4',60)+'<circle cx="230" cy="22" r="2" fill="#ff5050"><animate attributeName="opacity" values="1;.2;1" dur="2s" repeatCount="indefinite"/></circle>',
+ par:c=>`<path fill-rule="evenodd" fill="${c}" d="M200,14 L203,60 L214,130 L236,190 L222,190 C215,165 185,165 178,190 L164,190 L186,130 L197,60Z M193,130 L207,130 L202,85 L198,85Z"/>`+bl(181,38,4,c,128)+bl(192,16,3,c,82)+
+   `<path d="M200,14 L203,60 L214,130 L236,190 L228,190 L208,130 L201,60Z" fill="#fff" opacity=".15"/>`,
+ nyc:c=>bl(186,28,120,c,70)+bl(191,18,22,c,48)+bl(196,8,14,c,34)+bl(199,2,18,c,16)+`<rect x="188" y="74" width="24" height="112" fill="url(#win)" opacity=".9"/>`+
+   bl(120,22,150,c,40)+`<path d="M120,40 L131,22 L142,40Z" fill="${c}"/><rect x="122" y="44" width="18" height="140" fill="url(#win)" opacity=".8"/>`,
+ lon:c=>`<g fill="none" stroke="${c}" stroke-width="2.5"><circle cx="150" cy="122" r="50"/>${[...Array(12)].map((_,i)=>`<line x1="150" y1="122" x2="${150+50*Math.cos(i*Math.PI/6)}" y2="${122+50*Math.sin(i*Math.PI/6)}" stroke-width=".6"/>`).join('')}</g>`+
+   bl(170,150,42,c,145)+[...Array(14)].map((_,i)=>bl(173+i*10,2,8,c,137)).join('')+bl(226,22,150,c,40)+`<path d="M222,40 L237,10 L252,40Z" fill="${c}"/><circle cx="237" cy="62" r="8" fill="#f6e7b0"/><circle cx="237" cy="62" r="8" fill="none" stroke="${c}"/>`};
+// sky top, sky bottom, sun/moon colour, far→near skyline colours, landmark key, night?, water colour
+const CITIES=[
+ {id:'bangkok', sky:['#f7a36b','#ffd9a8'],sun:'#fff1c9',sx:310,sy:120,far:'#e7a07e',mid:'#b8735a',near:'#5e3a33',lm:'bkk',night:0,water:'#7aa6b8'},
+ {id:'tokyo',   sky:['#120c2e','#5a3b7a'],sun:'#f7f1d8',sx:330,sy:40, far:'#3d2c63',mid:'#2a1f4a',near:'#140f2a',lm:'tyo',night:1},
+ {id:'paris',   sky:['#8fc6ec','#f4e6d8'],sun:'#fffbe8',sx:90, sy:50, far:'#c9c6cf',mid:'#a49b9f',near:'#6e6466',lm:'par',night:0},
+ {id:'newyork', sky:['#07122b','#2c4a7c'],sun:'#e9eef7',sx:80, sy:38, far:'#22365c',mid:'#18284a',near:'#0b1530',lm:'nyc',night:1,water:'#0c1c3a'},
+ {id:'london',  sky:['#7d93a8','#d9dfe4'],sun:'#f2f2ec',sx:320,sy:55, far:'#a7b2bd',mid:'#7c8896',near:'#47505c',lm:'lon',night:0,water:'#6d7f8e'}];
+function citySVG(c){
+  const g=c.water?185:200,win=c.night?'#ffd77a':'#dbe9f5';
+  const stars=c.night?[...Array(50)].map((_,i)=>`<circle cx="${(i*73)%400}" cy="${(i*37)%110}" r="${i%5?.5:.9}" fill="#fff" opacity="${.3+(i%4)*.18}"/>`).join(''):'';
+  const clouds=c.night?'':`<g class="drift" fill="#fff" opacity=".55">${[[60,40],[200,25],[300,70],[420,45]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="34" ry="7"/><ellipse cx="${x+14}" cy="${y-5}" rx="18" ry="7"/>`).join('')}</g>`;
+  const city=`${row(c.far,c.id.length*7,30,70,g)}<rect y="0" width="400" height="${g}" fill="url(#haze)"/>${row(c.mid,c.id.length*13,15,55,g)}${LM[c.lm](c.near)}${row(c.near,c.id.length*31,6,40,g)}${row('url(#win)',c.id.length*31,6,40,g)}`;
+  return `<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice"><defs>
+  <radialGradient id="glow"><stop offset="0" stop-color="${c.sun}" stop-opacity=".9"/><stop offset=".25" stop-color="${c.sun}" stop-opacity=".35"/><stop offset="1" stop-color="${c.sun}" stop-opacity="0"/></radialGradient>
+  <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="${c.sky[1]}" stop-opacity="0"/><stop offset="1" stop-color="${c.sky[1]}" stop-opacity=".75"/></linearGradient>
+  <pattern id="win" width="5" height="6" patternUnits="userSpaceOnUse"><rect x="1" y="1.5" width="2" height="2.5" fill="${win}" opacity="${c.night?.85:.35}"/></pattern>
+  <clipPath id="sea"><rect y="${g}" width="400" height="20"/></clipPath></defs>
+  ${stars}<circle cx="${c.sx}" cy="${c.sy}" r="60" fill="url(#glow)"/><circle cx="${c.sx}" cy="${c.sy}" r="${c.night?9:12}" fill="${c.sun}"/>${clouds}
+  <g id="skyline">${city}</g>
+  ${c.water?`<rect y="${g}" width="400" height="20" fill="${c.water}"/><g clip-path="url(#sea)" opacity=".35"><use href="#skyline" transform="translate(0,${2*g}) scale(1,-1)"/></g>
+  ${[...Array(10)].map((_,i)=>`<rect x="${(i*47)%380}" y="${g+3+(i%5)*3}" width="${12+i%3*6}" height=".6" fill="#fff" opacity=".35"/>`).join('')}`:''}</svg>`;
+}
+function paintCity(){const c=CITIES[cfg.city],box=$('city');$('cityName').textContent=t('city')[cfg.city];
+  box.style.background=`linear-gradient(${c.sky[0]},${c.sky[1]})`;box.innerHTML=citySVG(c);
+  // optional photo: if bg/<id>.jpg ships with the page it covers the drawing; missing file = keep drawing
+  const img=new Image();img.onload=()=>{if(CITIES[cfg.city]!==c)return;box.style.background=`linear-gradient(#0002,#0004),center 40%/cover url(${img.src})`;box.innerHTML=''};img.src=`bg/${c.id}.jpg`}
+setLang(store.get('lang','th'));
+
+// ---------- game ----------
+const W=10,H=20,S=20,cv=$('c');
+const SHAPES=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[1,1,0],[0,1,1]],[[0,1,1],[1,1,0]]];
+const COLORS=['#ef6f6c','#f59e0b','#facc15','#2a9d8f','#84cc16','#a78bfa','#38bdf8'];
+let board,piece,score,lines,level,right,asked,unlocked,answer,timer,running=false;
+
+function makeQuestion(lv){
+  const n=5+lv*3,r=k=>1+Math.floor(Math.random()*k),op='+-×÷'[Math.floor(Math.random()*4)],m=Math.min(12,2+lv*2);
+  let a=r(n),b=r(n),ans;
+  if(op==='+')ans=a+b;
+  if(op==='-'){if(b>a)[a,b]=[b,a];ans=a-b}
+  if(op==='×'){a=r(m);b=r(m);ans=a*b}
+  if(op==='÷'){b=r(m);ans=r(m);a=b*ans}
+  const set=new Set([ans]);
+  while(set.size<4){const d=ans+(Math.random()<.5?-1:1)*r(Math.max(3,Math.ceil(ans*.2)));if(d>=0)set.add(d)}
+  return {text:`${a} ${op} ${b} = ?`,ans,choices:[...set].sort(()=>Math.random()-.5)};
+}
+function newPiece(){
+  const i=Math.floor(Math.random()*7),m=SHAPES[i];
+  piece={m,c:i+1,x:Math.floor((W-m[0].length)/2),y:0};
+  if(hit(piece.m,piece.x,piece.y))return gameOver();
+  unlocked=false;ask();
+}
+function ask(){
+  const q=makeQuestion(level);answer=q.ans;asked++;
+  $('q').textContent=q.text;$('q').className='';$('choices').innerHTML='';
+  q.choices.forEach(v=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>pick(v,b);$('choices').append(b)});
+  setPad();hud();
+}
+function pick(v,btn){
+  if(!running||unlocked)return;
+  if(v===answer){unlocked=true;right++;score+=10*level;$('q').textContent='✔ '+t('ok');$('q').className='ok';$('choices').innerHTML='';setPad();hud()}
+  else{btn.disabled=true;btn.classList.add('bad');tick();tick()} // wrong answer: drop 2 rows
+}
+function setPad(){document.querySelectorAll('#pad button').forEach(b=>b.disabled=!unlocked)}
+function hit(m,x,y){return m.some((row,r)=>row.some((v,c)=>v&&(x+c<0||x+c>=W||y+r>=H||board[y+r][x+c])))}
+function lock(){
+  piece.m.forEach((row,r)=>row.forEach((v,c)=>{if(v)board[piece.y+r][piece.x+c]=piece.c}));
+  let n=0;board=board.filter(row=>row.some(v=>!v)||(n++,false));
+  while(board.length<H)board.unshift(Array(W).fill(0));
+  if(n){lines+=n;score+=[0,100,300,500,800][n]*level;level=startLv()+Math.floor(lines/5);restart()}
+  newPiece();
+}
+function tick(){if(!running)return;if(!hit(piece.m,piece.x,piece.y+1))piece.y++;else lock();draw()}
+const startLv=()=>[1,3,5,8][cfg.diff];
+function restart(){const base=[2400,1800,1300,900,550][cfg.speed];clearInterval(timer);timer=setInterval(tick,Math.max(base*.45,base-(level-startLv())*base*.06))} // speeds up a little each level
+function stop(){running=false;clearInterval(timer)}
+function act(k){
+  if(!running||!unlocked)return;
+  const p=piece;
+  if(k==='left'&&!hit(p.m,p.x-1,p.y))p.x--;
+  if(k==='right'&&!hit(p.m,p.x+1,p.y))p.x++;
+  if(k==='down')return tick();
+  if(k==='drop'){while(!hit(p.m,p.x,p.y+1))p.y++;return tick()}
+  if(k==='rot'){const m=p.m[0].map((_,c)=>p.m.map(row=>row[c]).reverse());for(const dx of[0,-1,1,-2,2])if(!hit(m,p.x+dx,p.y)){p.m=m;p.x+=dx;break}}
+  draw();
+}
+// cells to draw: [x,y,color,alpha]
+function cells(){
+  const out=[];if(!board)return out;board.forEach((row,y)=>row.forEach((v,x)=>v&&out.push([x,y,v,1])));
+  if(!piece||!running&&!out.length)return out;
+  let gy=piece.y;while(!hit(piece.m,piece.x,gy+1))gy++;
+  piece.m.forEach((row,r)=>row.forEach((v,c)=>{if(v){if(unlocked)out.push([piece.x+c,gy+r,piece.c,.25]);out.push([piece.x+c,piece.y+r,piece.c,unlocked?1:.55])}}));
+  return out;
+}
+
+// 3D renderer with lights and shadows; falls back to flat 2D if Three.js is unavailable
+let draw;
+if(window.THREE){
+  const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+  R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(28,.5,1,200);cam.position.set(0,-6,44);cam.lookAt(0,0,0);
+  scene.add(new THREE.HemisphereLight(0xffffff,0xd9c7a3,.55));
+  const sun=new THREE.DirectionalLight(0xfff1d6,.9);sun.position.set(-8,14,18);sun.castShadow=true;
+  sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-8,right:8,top:12,bottom:-12,near:1,far:60});sun.shadow.radius=4;scene.add(sun);
+  const back=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshStandardMaterial({color:0xfff8e7,roughness:1,transparent:true,opacity:.6}));back.receiveShadow=true;scene.add(back);
+  const grid=new THREE.GridHelper(H,H,0xe6d8b8,0xe6d8b8);grid.rotation.x=Math.PI/2;grid.scale.x=W/H;grid.position.z=.01;scene.add(grid);
+  const geo=new THREE.BoxGeometry(.92,.92,.8);
+  const mats=COLORS.map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.05}));
+  const ghosts=COLORS.map(c=>new THREE.MeshStandardMaterial({color:c,transparent:true,opacity:.3,roughness:1}));
+  const dim=COLORS.map(c=>new THREE.MeshStandardMaterial({color:c,transparent:true,opacity:.6,roughness:.45}));
+  const pool=[];
+  const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==Math.round(w*devicePixelRatio)){R.setPixelRatio(devicePixelRatio);R.setSize(w,h,false)}};
+  draw=()=>{
+    size();const cs=cells();
+    while(pool.length<cs.length){const m=new THREE.Mesh(geo,mats[0]);m.castShadow=true;scene.add(m);pool.push(m)}
+    pool.forEach((m,i)=>{const c=cs[i];m.visible=!!c;if(!c)return;
+      m.position.set(c[0]-W/2+.5,H/2-c[1]-.5,.45);m.material=(c[3]===1?mats:c[3]<.3?ghosts:dim)[c[2]-1];m.castShadow=c[3]>.3});
+    R.render(scene,cam);
+  };
+  new ResizeObserver(()=>draw()).observe(cv);
+}else{
+  const ctx=cv.getContext('2d');
+  draw=()=>{ctx.clearRect(0,0,W*S,H*S);cells().forEach(([x,y,c,a])=>{ctx.globalAlpha=a;ctx.fillStyle=COLORS[c-1];ctx.fillRect(x*S+1,y*S+1,S-2,S-2)});ctx.globalAlpha=1};
+}
+
+function hud(){$('score').textContent=score;$('lines').textContent=lines;$('level').textContent=level;$('right').textContent=right;$('asked').textContent=asked}
+function gameOver(){
+  stop();$('q').innerHTML='&nbsp;';$('choices').innerHTML='';
+  $('msg').innerHTML=t('over')(score,right,asked);$('over').classList.add('show');
+}
+function start(){
+  show('game');board=Array.from({length:H},()=>Array(W).fill(0));score=lines=right=asked=0;level=startLv();running=true;paintCity();
+  $('over').classList.remove('show');newPiece();restart();draw();
+}
+document.querySelectorAll('.start,#again').forEach(b=>b.onclick=start);
+document.querySelectorAll('#pad button').forEach(b=>b.onclick=()=>act(b.dataset.k));
+document.addEventListener('keydown',e=>{
+  if(!running)return;
+  const k={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'rot',ArrowDown:'down',' ':'drop'}[e.key];
+  if(k){e.preventDefault();act(k)}
+  if(/^[1-4]$/.test(e.key)){const b=$('choices').children[e.key-1];b&&!b.disabled&&b.click()} // keys 1-4 pick an answer
+});
+setPad();
+}
+</script>
+</body>
+</html>
