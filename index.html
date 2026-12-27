@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>บล็อกคิดไว</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap">
 <style>
@@ -50,19 +50,41 @@ body.playing #city{display:block}
 @keyframes drift{to{transform:translateX(-60px)}}
 body.playing::before{display:none}
 /* game */
+/* game screen: exactly one viewport tall, board takes what is left */
+#s-game{height:100dvh;min-height:0;gap:6px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+body.playing{overflow:hidden;overscroll-behavior:none}
 #hud{background:#fffe;border:3px solid var(--ink);border-radius:14px;padding:2px 12px;display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center;font-size:15px}
-#wrap{position:relative;margin:6px 0}
-#c{display:block;width:min(64vw,260px,calc((100dvh - 300px)/2));aspect-ratio:1/2;height:auto;border:3px solid var(--ink);border-radius:14px;background:#fff8e766;box-shadow:6px 6px 0 #1e2a4422}
-#quiz{background:#fffe;border:3px solid var(--ink);border-radius:16px;padding:6px 8px;margin-bottom:8px;text-align:center;min-height:104px;width:min(100%,380px)}
-#q{font-size:28px;font-weight:700;margin-bottom:4px}
+#wrap{flex:1 1 0;min-height:0;display:flex;justify-content:center}
+#c{display:block;height:100%;width:auto;max-width:100%;aspect-ratio:1/2;border:3px solid var(--ink);border-radius:14px;background:#fff8e766;box-shadow:6px 6px 0 #1e2a4422}
+#quiz{background:#fffe;border:3px solid var(--ink);border-radius:16px;padding:6px 8px;text-align:center;min-height:108px;width:min(100%,420px);flex:none}
+#q{font-size:26px;font-weight:700;margin-bottom:4px;line-height:1.3}
+#choices button{min-height:54px;font-size:22px;padding:4px 0}
 #q.ok{color:var(--teal)}
 #choices,#pad{display:grid;gap:8px;width:100%}
 #choices{grid-template-columns:repeat(4,minmax(0,1fr))}
-#pad{grid-template-columns:repeat(5,minmax(0,1fr));width:min(100%,380px)}
-#pad button{background:#8fd3e0;padding:8px 0}
+#pad{grid-template-columns:repeat(5,minmax(0,1fr));width:min(100%,420px);flex:none}
+#pad button{background:#8fd3e0;padding:8px 0;min-height:60px;font-size:24px}
+/* phone on its side: board left, question and buttons right */
+@media (orientation:landscape) and (max-height:540px){
+  #s-game.on{display:grid;grid-template-columns:auto minmax(0,400px);grid-template-rows:auto 1fr auto;grid-template-areas:"board hud" "board quiz" "board pad";justify-content:center;align-items:center;column-gap:16px}
+  #wrap{grid-area:board;height:100%}#hud{grid-area:hud}#quiz{grid-area:quiz;width:100%}#pad{grid-area:pad;width:100%}
+}
+@media (max-width:440px){#cityName{display:none}#hud{font-size:14px;gap:2px 10px}}
+@media (max-height:620px) and (orientation:portrait){#pad button{min-height:52px}#choices button{min-height:46px}#quiz{min-height:96px}#q{font-size:22px}}
+/* level select */
+.lvrow{display:flex;align-items:center;gap:8px;margin:6px 0}
+.lvrow>span{flex:0 0 76px;font-weight:700;font-size:15px}
+.lvrow>div{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lv{padding:2px 0;min-height:56px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff}
+.lv small{font-size:13px;color:var(--gold);letter-spacing:1px}
+.lv.done{background:#fff3c4}
+.lv:disabled{opacity:.45}
+details.card summary{font-weight:700;font-size:20px;cursor:pointer;list-style-position:inside}
+.stars{font-size:40px;color:var(--gold);letter-spacing:4px;line-height:1}
 #pad button:disabled{opacity:1;background:#d5dde0;color:#8a95a3;box-shadow:none} /* solid so the city doesn't show through */
-#over{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#fffaf0ee;border-radius:14px;text-align:center;padding:12px}
+#over{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:#1e2a4466;padding:16px}
 #over.show{display:flex}
+#over .card{display:flex;flex-direction:column;align-items:stretch;gap:10px;text-align:center;max-width:340px}
 .bad{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -92,12 +114,14 @@ body.playing::before{display:none}
 <!-- 3. setup -->
 <section id="s-setup" class="screen">
   <h1 data-i="setT"></h1>
-  <div class="card">
+  <div class="card"><p class="muted" data-i="lvHint"></p><div id="levels"></div></div>
+  <details class="card">
+    <summary data-i="endT"></summary>
     <h2 data-i="cityT"></h2><div class="opts" id="o-city"></div>
     <h2 data-i="diffT"></h2><div class="opts" id="o-diff"></div>
     <h2 data-i="speedT"></h2><div class="opts" id="o-speed"></div>
-  </div>
-  <div class="row"><button class="big pink start" data-i="play"></button></div>
+    <div class="row"><button class="big pink start" data-i="play"></button></div>
+  </details>
   <div class="card tip">
     <h2 data-i="benT"></h2>
     <ul><li data-i="b1"></li><li data-i="b2"></li><li data-i="b3"></li><li data-i="b4"></li></ul>
@@ -107,11 +131,11 @@ body.playing::before{display:none}
 <div id="city" aria-hidden="true"></div>
 <!-- 4. game -->
 <section id="s-game" class="screen">
-  <div id="hud"><b id="cityName"></b><span><span data-i="score"></span> <b id="score">0</b></span><span><span data-i="lines"></span> <b id="lines">0</b></span><span><span data-i="level"></span> <b id="level">1</b></span><span><span data-i="right"></span> <b id="right">0</b>/<b id="asked">0</b></span></div>
+  <div id="hud"><b id="cityName"></b><span><span data-i="score"></span> <b id="score">0</b></span><span><span data-i="lines"></span> <b id="lines">0</b></span><span><span id="levelT"></span> <b id="level">1</b></span><span><span data-i="right"></span> <b id="right">0</b>/<b id="asked">0</b></span></div>
   <div id="wrap">
     <canvas id="c" width="200" height="400"></canvas>
-    <div id="over"><div id="msg" style="font-size:20px"></div><button class="pink" id="again" data-i="again"></button><button class="ghost" data-go="setup" data-i="setT"></button><button class="ghost" data-go="lang">ไทย / EN</button></div>
   </div>
+  <div id="over"><div class="card"><div id="msg" style="font-size:20px"></div><button class="pink" id="next" data-i="next"></button><button id="again" data-i="again"></button><button class="ghost" data-go="setup" data-i="setT"></button><button class="ghost" data-go="lang">ไทย / EN</button></div></div>
   <div id="quiz"><div id="q" aria-live="polite">&nbsp;</div><div id="choices"></div></div>
   <div id="pad">
     <button data-k="left" aria-label="left">◀</button>
@@ -126,14 +150,16 @@ body.playing::before{display:none}
 <script>
 {
 const T={
-th:{howTitle:'วิธีเล่น',h1:'บล็อกจะค่อยๆ ตกลงมา แต่ยังขยับไม่ได้',h2:'ตอบโจทย์ + − × ÷ ให้ถูกก่อน ปุ่มขยับจึงจะใช้ได้',h3:'ตอบผิด บล็อกจะตกลงทันที 2 แถว',h4:'วางให้เต็มแถวเพื่อเก็บคะแนน ทุก 5 แถวขึ้นระดับ',skip:'ข้าม',got:'เข้าใจแล้ว',
- setT:'ตั้งค่าเกม',cityT:'ฉากหลังเมือง',diffT:'ความยากของโจทย์',speedT:'ความเร็วบล็อก',play:'เริ่มเล่น',
+th:{howTitle:'วิธีเล่น',h1:'บล็อกจะค่อยๆ ตกลงมา แต่ยังขยับไม่ได้',h2:'ตอบโจทย์ + − × ÷ ให้ถูกก่อน ปุ่มขยับจึงจะใช้ได้',h3:'ตอบผิด บล็อกจะตกลงทันที 2 แถว',h4:'เก็บแถวให้ครบตามเป้าเพื่อผ่านด่าน ตอบถูกมากยิ่งได้ดาวเยอะ',skip:'ข้าม',got:'เข้าใจแล้ว',
+ setT:'เลือกด่าน',lvHint:'15 ด่าน 5 เมือง ด่านต่อไปจะเปิดเมื่อผ่านด่านก่อนหน้า',endT:'โหมดไม่รู้จบ',stage:'ด่าน',next:'ด่านต่อไป',
+ win:(n,st,r,a)=>`ผ่านด่าน ${n}!<div class="stars">${st}</div>ตอบถูก ${r}/${a}`,lose:n=>`ยังไม่ผ่านด่าน ${n}<br>ลองอีกครั้งนะ`,all:'เก่งมาก! ผ่านครบทุกด่านแล้ว',cityT:'ฉากหลังเมือง',diffT:'ความยากของโจทย์',speedT:'ความเร็วบล็อก',play:'เริ่มเล่น',
  city:['กรุงเทพฯ','โตเกียว','ปารีส','นิวยอร์ก','ลอนดอน'],diff:['ง่าย','ปานกลาง','ยาก','ท้าทาย'],speed:['ช้ามาก','ช้า','ปกติ','เร็ว','เร็วมาก'],
  benT:'เล่นแล้วได้อะไร?',b1:'คิดเลขเร็ว: ฝึกความจำใช้งาน (working memory) ของสมองส่วนหน้า ที่ต้องจำตัวเลขไว้ระหว่างคิด',b2:'วางแผนล่วงหน้า: สมองส่วนหน้าช่วยคิดว่าจะวางบล็อกตรงไหนให้เต็มแถว',b3:'หมุนรูปทรงในใจ: ฝึกมิติสัมพันธ์ ซึ่งใช้สมองกลีบข้าง (parietal) ส่วนเดียวกับที่ใช้คิดเรื่องตัวเลข',b4:'สมาธิและการตัดสินใจภายใต้เวลา: ฝึกจดจ่อ และประสานตากับมือ',
  score:'คะแนน',lines:'แถว',level:'ระดับ',right:'ตอบถูก',ok:'ถูกต้อง! วางบล็อกได้เลย',again:'เล่นอีกครั้ง',
  over:(s,r,a)=>`จบเกม!<br>คะแนน ${s} · ตอบถูก ${r}/${a}`},
-en:{howTitle:'How to play',h1:'Blocks fall slowly, but you cannot move them yet',h2:'Solve the + − × ÷ question first to unlock the controls',h3:'Wrong answer: the block drops 2 rows at once',h4:'Fill rows to score. Every 5 rows you level up',skip:'Skip',got:'Got it',
- setT:'Game settings',cityT:'City backdrop',diffT:'Question difficulty',speedT:'Block speed',play:'Play',
+en:{howTitle:'How to play',h1:'Blocks fall slowly, but you cannot move them yet',h2:'Solve the + − × ÷ question first to unlock the controls',h3:'Wrong answer: the block drops 2 rows at once',h4:'Clear the target number of rows to pass. More correct answers, more stars',skip:'Skip',got:'Got it',
+ setT:'Choose a level',lvHint:'15 levels in 5 cities. Pass a level to open the next',endT:'Endless mode',stage:'Level',next:'Next level',
+ win:(n,st,r,a)=>`Level ${n} cleared!<div class="stars">${st}</div>Correct ${r}/${a}`,lose:n=>`Level ${n} not cleared<br>Try again!`,all:'Amazing! Every level cleared',cityT:'City backdrop',diffT:'Question difficulty',speedT:'Block speed',play:'Play',
  city:['Bangkok','Tokyo','Paris','New York','London'],diff:['Easy','Medium','Hard','Expert'],speed:['Very slow','Slow','Normal','Fast','Very fast'],
  benT:'What does playing train?',b1:'Mental math: trains working memory in the frontal lobe, holding numbers while you calculate',b2:'Planning ahead: the frontal lobe works out where each block should go to fill rows',b3:'Rotating shapes in your head: spatial skills in the parietal lobe, the same area used for number sense',b4:'Focus and quick decisions: concentration under time pressure and eye-hand coordination',
  score:'Score',lines:'Lines',level:'Level',right:'Correct',ok:'Correct! Place the block',again:'Play again',
@@ -143,7 +169,7 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{re
 let lang='th';const t=k=>T[lang][k];
 
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));document.body.classList.toggle('playing',id==='game');if(id!=='game')stop();scrollTo(0,0)}
-function setLang(l){lang=l;document.documentElement.lang=l;document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));opts();document.title=l==='th'?'บล็อกคิดไว':'Math Blocks'}
+function setLang(l){lang=l;document.documentElement.lang=l;document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));opts();levels();document.title=l==='th'?'บล็อกคิดไว':'Math Blocks'}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{setLang(b.dataset.lang);store.set('lang',lang);show('help')});
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
 // settings: city backdrop, difficulty (starting math level), speed (fall interval)
@@ -151,6 +177,17 @@ const cfg=Object.assign({city:0,diff:0,speed:1},store.get('cfg',{}));
 function opts(){for(const k of['city','diff','speed']){const box=$('o-'+k);box.innerHTML='';
   t(k).forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',cfg[k]===i);
     b.onclick=()=>{cfg[k]=i;store.set('cfg',cfg);opts()};box.append(b)})}}
+// 15 levels, 3 per city: goal rows, maths level, fall interval (ms) and junk rows all ramp up
+const LEVELS=[...Array(15)].map((_,i)=>({city:Math.floor(i/3),goal:3+Math.floor(i/2),math:1+Math.floor(i*.6),ms:Math.round(2000-i*100),junk:Math.min(6,Math.floor(i/3))}));
+const stars=store.get('stars',[]); // best stars per level, 0 = not cleared
+const open=i=>i===0||stars[i-1]>0;
+const starTxt=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+function levels(){const box=$('levels');box.innerHTML='';
+  t('city').forEach((name,c)=>{const row=document.createElement('div');row.className='lvrow';row.innerHTML=`<span>${name}</span><div></div>`;
+    for(let i=c*3;i<c*3+3;i++){const b=document.createElement('button');b.className='lv'+(stars[i]?' done':'');b.disabled=!open(i);
+      b.innerHTML=`${i+1}<small>${open(i)?starTxt(stars[i]||0):'🔒'}</small>`;b.setAttribute('aria-label',`${t('stage')} ${i+1}`);
+      b.onclick=()=>start(i);row.lastChild.append(b)}
+    box.append(row)})}
 // ---- city backdrops: drawn in SVG; a photo at bg/<id>.jpg replaces the drawing when present ----
 const bl=(x,w,h,c,y=200-h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
 // a seeded skyline row, so each city always looks the same
@@ -191,17 +228,17 @@ function citySVG(c){
   ${c.water?`<rect y="${g}" width="400" height="20" fill="${c.water}"/><g clip-path="url(#sea)" opacity=".35"><use href="#skyline" transform="translate(0,${2*g}) scale(1,-1)"/></g>
   ${[...Array(10)].map((_,i)=>`<rect x="${(i*47)%380}" y="${g+3+(i%5)*3}" width="${12+i%3*6}" height=".6" fill="#fff" opacity=".35"/>`).join('')}`:''}</svg>`;
 }
-function paintCity(){const c=CITIES[cfg.city],box=$('city');$('cityName').textContent=t('city')[cfg.city];
-  box.style.background=`linear-gradient(${c.sky[0]},${c.sky[1]})`;box.innerHTML=citySVG(c);
+function paintCity(ci){const c=CITIES[ci],box=$('city');$('cityName').textContent=t('city')[ci];
+  box.style.background=`linear-gradient(${c.sky[0]},${c.sky[1]})`;box.innerHTML=citySVG(c);box.dataset.c=c.id;
   // optional photo: if bg/<id>.jpg ships with the page it covers the drawing; missing file = keep drawing
-  const img=new Image();img.onload=()=>{if(CITIES[cfg.city]!==c)return;box.style.background=`linear-gradient(#0002,#0004),center 40%/cover url(${img.src})`;box.innerHTML=''};img.src=`bg/${c.id}.jpg`}
+  const img=new Image();img.onload=()=>{if(box.dataset.c!==c.id)return;box.style.background=`linear-gradient(#0002,#0004),center 40%/cover url(${img.src})`;box.innerHTML=''};img.src=`bg/${c.id}.jpg`}
 setLang(store.get('lang','th'));
 
 // ---------- game ----------
 const W=10,H=20,S=20,cv=$('c');
 const SHAPES=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[1,1,0],[0,1,1]],[[0,1,1],[1,1,0]]];
-const COLORS=['#ef6f6c','#f59e0b','#facc15','#2a9d8f','#84cc16','#a78bfa','#38bdf8'];
-let board,piece,score,lines,level,right,asked,unlocked,answer,timer,running=false;
+const COLORS=['#ef6f6c','#f59e0b','#facc15','#2a9d8f','#84cc16','#a78bfa','#38bdf8','#b9b2a6']; // last = junk rows
+let board,piece,score,lines,level,right,asked,unlocked,answer,timer,running=false,L=null,cur=0; // L: current level, null = endless
 
 function makeQuestion(lv){
   const n=5+lv*3,r=k=>1+Math.floor(Math.random()*k),op='+-×÷'[Math.floor(Math.random()*4)],m=Math.min(12,2+lv*2);
@@ -237,12 +274,13 @@ function lock(){
   piece.m.forEach((row,r)=>row.forEach((v,c)=>{if(v)board[piece.y+r][piece.x+c]=piece.c}));
   let n=0;board=board.filter(row=>row.some(v=>!v)||(n++,false));
   while(board.length<H)board.unshift(Array(W).fill(0));
-  if(n){lines+=n;score+=[0,100,300,500,800][n]*level;level=startLv()+Math.floor(lines/5);restart()}
+  if(n){lines+=n;score+=[0,100,300,500,800][n]*level;
+    if(L){if(lines>=L.goal)return win()}else{level=startLv()+Math.floor(lines/5);restart()}}
   newPiece();
 }
 function tick(){if(!running)return;if(!hit(piece.m,piece.x,piece.y+1))piece.y++;else lock();draw()}
-const startLv=()=>[1,3,5,8][cfg.diff];
-function restart(){const base=[2400,1800,1300,900,550][cfg.speed];clearInterval(timer);timer=setInterval(tick,Math.max(base*.45,base-(level-startLv())*base*.06))} // speeds up a little each level
+const startLv=()=>L?L.math:[1,3,5,8][cfg.diff];
+function restart(){clearInterval(timer);if(L)return timer=setInterval(tick,L.ms);const base=[2400,1800,1300,900,550][cfg.speed];timer=setInterval(tick,Math.max(base*.45,base-(level-startLv())*base*.06))} // speeds up a little each level
 function stop(){running=false;clearInterval(timer)}
 function act(k){
   if(!running||!unlocked)return;
@@ -294,16 +332,28 @@ if(window.THREE){
   draw=()=>{ctx.clearRect(0,0,W*S,H*S);cells().forEach(([x,y,c,a])=>{ctx.globalAlpha=a;ctx.fillStyle=COLORS[c-1];ctx.fillRect(x*S+1,y*S+1,S-2,S-2)});ctx.globalAlpha=1};
 }
 
-function hud(){$('score').textContent=score;$('lines').textContent=lines;$('level').textContent=level;$('right').textContent=right;$('asked').textContent=asked}
-function gameOver(){
-  stop();$('q').innerHTML='&nbsp;';$('choices').innerHTML='';
-  $('msg').innerHTML=t('over')(score,right,asked);$('over').classList.add('show');
+function hud(){$('score').textContent=score;$('lines').textContent=L?`${lines}/${L.goal}`:lines;$('level').textContent=L?cur+1:level;$('levelT').textContent=t(L?'stage':'level');$('right').textContent=right;$('asked').textContent=asked}
+function end(html,next){
+  stop();unlocked=false;setPad();$('q').innerHTML='&nbsp;';$('choices').innerHTML='';draw();
+  $('msg').innerHTML=html;$('next').hidden=!next;$('again').className=next?'':'pink';$('over').classList.add('show');(next?$('next'):$('again')).focus();
 }
-function start(){
-  show('game');board=Array.from({length:H},()=>Array(W).fill(0));score=lines=right=asked=0;level=startLv();running=true;paintCity();
+function gameOver(){end(L?t('lose')(cur+1):t('over')(score,right,asked),false)}
+function win(){
+  piece=null;hud();const acc=asked?right/asked:0,st=acc>=.9?3:acc>=.7?2:1;
+  stars[cur]=Math.max(stars[cur]||0,st);store.set('stars',stars);levels();
+  const last=cur===LEVELS.length-1;
+  end(t('win')(cur+1,starTxt(st),right,asked)+(last?`<p>${t('all')}</p>`:''),!last);
+}
+function start(i){ // i = level index, undefined = endless
+  L=i===undefined?null:LEVELS[i];if(L)cur=i;
+  show('game');board=Array.from({length:H},()=>Array(W).fill(0));score=lines=right=asked=0;level=startLv();running=true;paintCity(L?L.city:cfg.city);
+  // junk rows with 2 gaps each, so later levels start with mess to clean up
+  for(let y=H-(L?L.junk:0);y<H;y++){const a=Math.floor(Math.random()*W),b=(a+1+Math.floor(Math.random()*(W-1)))%W;board[y]=board[y].map((_,x)=>x===a||x===b?0:8)}
   $('over').classList.remove('show');newPiece();restart();draw();
 }
-document.querySelectorAll('.start,#again').forEach(b=>b.onclick=start);
+$('again').onclick=()=>start(L?cur:undefined);
+$('next').onclick=()=>start(cur+1);
+document.querySelector('.start').onclick=()=>start();
 document.querySelectorAll('#pad button').forEach(b=>b.onclick=()=>act(b.dataset.k));
 document.addEventListener('keydown',e=>{
   if(!running)return;
